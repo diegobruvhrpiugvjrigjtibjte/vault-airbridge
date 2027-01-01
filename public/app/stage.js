@@ -24,13 +24,15 @@ export class Stage {
   fit() { const d = devicePixelRatio || 1, l = this.lay, k = Math.max(1, Math.floor(Math.min(this.el.clientWidth * d / l.mw, this.el.clientHeight * d / l.mh))); this.module = k; this.cv.style.width = `${l.mw * k / d}px`; this.cv.style.height = `${l.mh * k / d}px`; }
   /** plan: { n, v, fps, color } · returns when it is stopped */
   async start({ tx, plan, seconds, head, info, levels, loop = true }) {
+    if (!this.el.hidden) return 'busy'; document.activeElement?.blur?.(); // otherwise Enter would press the button behind the stage
+    const mine = this.start0 = {}, done = new Promise((r) => { this.done = r; });
     this.tx = tx; this.plan = plan; this.paused = false; this.shown = 0; this.asked = 0; this.job++; this.queue = []; this.info = info; this.levels = levels; this.total = 0;
     this.el.hidden = false; this.el.classList.add('is-count', 'is-awake'); document.body.classList.add('is-stage'); $('#st-head').innerHTML = head; $('#st-code').innerHTML = info.code ? `${B('Session', 'Sessione')} <b>${code6(info.code)}</b>` : ''; $('#st-again').hidden = !!levels || !loop; this.label();
     try { await (this.el.requestFullscreen ? this.el.requestFullscreen({ navigationUI: 'hide' }) : this.el.webkitRequestFullscreen?.()); } catch { /* not allowed: the stage fills the window */ }
-    awake(true); await wait(120); const done = new Promise((r) => { this.done = r; }); await measureScreen(); if (levels) this.level(0); else this.set(plan, true);
+    awake(true); await wait(120); await measureScreen(); if (this.start0 !== mine || this.el.hidden) return done; if (levels) this.level(0); else this.set(plan, true);
     const n = $('#st-num'); this.counting = true; const end = performance.now() + seconds * 1000;
-    while (!this.el.hidden && performance.now() < end) { const left = Math.ceil((end - performance.now()) / 1000); if (n.textContent !== String(left)) { n.textContent = left; n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick'); } await wait(50); }
-    this.counting = false; if (!this.el.hidden) { this.el.classList.remove('is-count'); this.show(); this.t0 = performance.now(); this.held = 0; this.run(); } return done;
+    while (this.start0 === mine && !this.el.hidden && performance.now() < end) { const left = Math.ceil((end - performance.now()) / 1000); if (n.textContent !== String(left)) { n.textContent = left; n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick'); } await wait(50); }
+    if (this.start0 !== mine) return done; this.counting = false; if (!this.el.hidden) { this.el.classList.remove('is-count'); this.show(); this.t0 = performance.now(); this.held = 0; this.run(); } return done;
   }
   set(plan, fresh) { this.plan = plan; const [w, h] = [this.el.clientWidth * (devicePixelRatio || 1), this.el.clientHeight * (devicePixelRatio || 1)]; this.lay = layout(plan.n, plan.v, w, h); this.every = Math.max(1, Math.round(hz / plan.fps)); this.fit(); this.tx.postMessage({ do: 'plan', cols: this.lay.cols, rows: this.lay.rows, v: plan.v, color: !!plan.color, fps: plan.fps, quiet: QUIET, test: !!this.levels, level: this.lv, fresh }); this.flush(); }
   level(i) { this.lv = i; this.set(this.levels[i], i === 0); this.until = null; }
@@ -48,6 +50,6 @@ export class Stage {
     el.innerHTML = m.pass === 0 ? `${Math.round(p * 100)}% · ${B('about', 'circa')} ${time((1 - p) * s / r + 1)}` : B(`All sent once. Extra codes go on until you stop (round ${m.pass + 1}).`, `Inviato tutto una volta. Continuo con codici in più finché non fermi (giro ${m.pass + 1}).`);
   }
   pause(on) { if (this.counting) return; this.paused = on; $('#st-pause').innerHTML = on ? `${ic('play')}${B('Go on', 'Riprendi')}` : `${ic('pause')}${B('Pause', 'Pausa')}`; if (on) this.el.classList.add('is-awake'); else this.show(); }
-  stop(why) { if (this.el.hidden) return; this.el.hidden = true; this.job0 = null; this.job++; this.queue = []; document.body.classList.remove('is-stage'); this.el.classList.remove('is-count'); this.pause(false); awake(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); this.done?.(why); }
+  stop(why) { if (this.el.hidden) return; this.el.hidden = true; this.counting = false; this.job0 = null; this.job++; this.queue = []; document.body.classList.remove('is-stage'); this.el.classList.remove('is-count'); this.pause(false); awake(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); this.done?.(why); }
 }
 document.addEventListener('fullscreenchange', () => { const s = window.__stage; if (s && !document.fullscreenElement && !s.el.hidden && !s.counting) s.show(); });

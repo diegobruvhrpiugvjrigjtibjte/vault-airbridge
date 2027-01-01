@@ -26,7 +26,14 @@ export const worker = (f) => {
   start(); return me;
 };
 export const prefs = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('airbridge') || '{}')[k]; return v === undefined ? d : v; } catch { return d; } }, set(k, v) { try { const a = JSON.parse(localStorage.getItem('airbridge') || '{}'); a[k] = v; localStorage.setItem('airbridge', JSON.stringify(a)); } catch { /* private window */ } } };
-let lock = null; export async function awake(on) { try { if (on && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } else if (!on && lock) { await lock.release(); lock = null; } } catch { /* not available */ } }
+/** Keeps the screen on. One request at a time: a second one while the first is pending would stay on for ever. */
+let lock = null, want = false, asking = false;
+export async function awake(on) {
+  want = on; if (asking) return; asking = true;
+  try { while (want !== !!lock) { if (want) { const l = lock = await navigator.wakeLock.request('screen'); l.onrelease = () => { if (lock === l) lock = null; }; } else { const l = lock; lock = null; await l.release(); } } } catch { /* not available */ }
+  asking = false;
+}
+document.addEventListener('visibilitychange', () => { if (want && document.visibilityState === 'visible') awake(true); }); // the browser lets it go when the page is hidden
 /** Speeds: codes on the screen together, size of each code, screens per second. Values chosen with the simulated camera in the tests. */
 export const SPEEDS = {
   careful: { n: 2, v: 15, fps: 10, en: ['Careful', 'Old phones, webcams, a screen far away'], it: ['Prudente', 'Telefoni vecchi, webcam, schermo lontano'] },
