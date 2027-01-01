@@ -14,8 +14,8 @@ file. No cable, no network, no account. It runs in the browser and is free.
 ## Download
 
 - [Latest release](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-airbridge/releases/latest): a zip of the ready-to-serve site, with its SHA-256
-- SHA-256 of 1.0.0: `a5d5d46aa264f9e9b0de74e0f7c9b32d4cb6cfae59d3482a1b09a05a72e15cba`
-- [VirusTotal analysis](https://www.virustotal.com/gui/file/a5d5d46aa264f9e9b0de74e0f7c9b32d4cb6cfae59d3482a1b09a05a72e15cba): no detections on 1 January 2027
+- SHA-256 of 1.0.1: `1ac64d174af2f5bab142ba06db1eb1a056e42df024c1b7542788228a189063c7`
+- [VirusTotal analysis](https://www.virustotal.com/gui/file/1ac64d174af2f5bab142ba06db1eb1a056e42df024c1b7542788228a189063c7): no detections on 1 January 2027
 - [Guide with PDF, in five languages](https://documentation.vaultsemplice.com/?guide=airbridge)
 
 ## What it does

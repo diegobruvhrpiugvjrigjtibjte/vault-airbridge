@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 (1 January 2027)
+## 1.0.1 — 2027-01-01
 
 - A part of the application that does not load, for example on a weak connection, is started again up to three times. Before, the page stayed still with the codes read and the progress at 0%.
 - If it still does not load, the page says so.
