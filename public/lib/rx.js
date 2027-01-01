@@ -63,5 +63,6 @@ const DO = {
   reset({ all }) { s = null; base = null; test.clear(); if (all) prior = null; },
   async clean() { await db('parts', 'readwrite', (o) => o.clear()); await db('heads', 'readwrite', (o) => o.clear()); postMessage({ t: 'cleaned' }); },
 };
-const boot = open().then(async (d) => { store = d; const now = Date.now(), all = await db('heads', 'readonly', (o) => o.getAll()); for (const h of all || []) if (now - h.when > 7 * 864e5) await forget(h.sid); });
+const boot = Promise.race([open(), new Promise((ok) => { setTimeout(ok, 3000, null); })]).then(async (d) => { store = d; const now = Date.now(), all = await db('heads', 'readonly', (o) => o.getAll()); for (const h of all || []) if (now - h.when > 7 * 864e5) await forget(h.sid); });
 onmessage = ({ data: m }) => { boot.then(() => DO[m.do](m)).catch((e) => postMessage({ t: 'error', m: e.message })); };
+postMessage({ hello: true });

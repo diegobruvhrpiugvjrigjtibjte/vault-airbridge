@@ -10,7 +10,21 @@ export const size = (n) => (n < 1000 ? `${n} B` : n < 1e6 ? `${num(n / 1000, n <
 export const time = (s) => { s = Math.max(1, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m} min` : m ? `${m} min${m < 10 && s % 60 ? ` ${s % 60} s` : ''}` : `${s} s`; };
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const code6 = (c) => `${c.slice(0, 3)} ${c.slice(3)}`;
-export const worker = (f) => new Worker(new URL(`../lib/${f}`, import.meta.url), { type: 'module' });
+/** A worker that can fail to load (a slow or broken connection) without leaving the page stuck: it says hello when it is ready,
+ * what is sent before that waits, and if the hello does not come it starts again. After three attempts the page is told. */
+export const worker = (f) => {
+  const me = { onmessage: null }, todo = []; let w = null, up = false, tries = 0, timer = 0, state = 'on';
+  const start = () => {
+    w = new Worker(new URL(`../lib/${f}${tries ? `?again=${tries}` : ''}`, import.meta.url), { type: 'module' }); const mine = w; // another address: the browser would put it in line behind the request that never answered
+    timer = setTimeout(again, (f === 'eye.js' ? 30000 : 10000) * (tries + 1));
+    w.onerror = (e) => { if (mine === w && !up) { e.preventDefault(); again(); } };
+    w.onmessage = (e) => { if (mine !== w) return; if (!up) { if (e.data.error) return again(); up = true; clearTimeout(timer); for (const a of todo.splice(0)) w.postMessage(...a); } if (!e.data.hello) me.onmessage?.(e); };
+  };
+  const again = () => { clearTimeout(timer); w.terminate(); w = null; if (state === 'off') return; if (++tries < 3) { timer = setTimeout(start, 500 * tries); return; } state = 'failed'; todo.length = 0; me.onmessage?.({ data: { t: 'error', m: 'load', error: 'load' } }); };
+  me.postMessage = (...a) => { if (up) return w.postMessage(...a); if (state === 'failed') { state = 'on'; tries = 0; todo.push(a); start(); } else if (state === 'on') todo.push(a); };
+  me.terminate = () => { state = 'off'; clearTimeout(timer); w?.terminate(); };
+  start(); return me;
+};
 export const prefs = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('airbridge') || '{}')[k]; return v === undefined ? d : v; } catch { return d; } }, set(k, v) { try { const a = JSON.parse(localStorage.getItem('airbridge') || '{}'); a[k] = v; localStorage.setItem('airbridge', JSON.stringify(a)); } catch { /* private window */ } } };
 let lock = null; export async function awake(on) { try { if (on && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } else if (!on && lock) { await lock.release(); lock = null; } } catch { /* not available */ } }
 /** Speeds: codes on the screen together, size of each code, screens per second. Values chosen with the simulated camera in the tests. */

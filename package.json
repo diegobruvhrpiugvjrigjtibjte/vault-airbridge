@@ -1,6 +1,6 @@
 {
   "name": "vault-airbridge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Sends files from a screen to a camera: parallel optical transmission in the browser, offline.",

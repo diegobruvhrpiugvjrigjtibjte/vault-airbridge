@@ -53,3 +53,4 @@ const DO = {
   async frames({ n, job }) { for (let i = 0; i < n; i++) { const f = await frame(); postMessage({ t: 'frame', job, ...f }, [f.px]); } },
 };
 onmessage = ({ data }) => { busy = busy.then(() => DO[data.do](data)).catch((e) => postMessage({ t: 'error', of: data.do, m: e.message })); };
+postMessage({ hello: true });
